@@ -183,7 +183,7 @@ export function App() {
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "");
     const password = String(form.get("password") ?? "");
-    const accountType = form.get("accountType") === "TECHNICIAN" ? "TECHNICIAN" : "CUSTOMER";
+    const accountType = screen === "technician" ? "TECHNICIAN" : "CUSTOMER";
 
     try {
       const response = authMode === "signup"
@@ -411,6 +411,13 @@ export function App() {
               <div className="customer-app-header-actions">
                 <span className="customer-app-greeting">{authUser.name}님</span>
                 <button
+                  className="customer-app-header-logout"
+                  onClick={() => void handleLogOut()}
+                  type="button"
+                >
+                  로그아웃
+                </button>
+                <button
                   aria-label="내 정보 열기"
                   aria-pressed={accountSettingsOpen}
                   className={`customer-app-avatar${accountSettingsOpen ? " is-active" : ""}`}
@@ -426,7 +433,6 @@ export function App() {
               {accountSettingsOpen ? (
                 <AccountPanel
                   eyebrow="MY ACCOUNT"
-                  onLogOut={() => void handleLogOut()}
                   onOpenScreen={openScreen}
                   onPasswordChanged={handlePasswordChanged}
                   onProfileChanged={handleProfileChanged}
@@ -553,6 +559,13 @@ export function App() {
               <div className="customer-app-header-actions">
                 <span className="customer-app-greeting">{authUser.name} 기사님</span>
                 <button
+                  className="customer-app-header-logout"
+                  onClick={() => void handleLogOut()}
+                  type="button"
+                >
+                  로그아웃
+                </button>
+                <button
                   aria-label="내 정보 열기"
                   aria-pressed={accountSettingsOpen}
                   className={`customer-app-avatar${accountSettingsOpen ? " is-active" : ""}`}
@@ -571,7 +584,6 @@ export function App() {
               {accountSettingsOpen ? (
                 <AccountPanel
                   eyebrow="TECHNICIAN ACCOUNT"
-                  onLogOut={() => void handleLogOut()}
                   onOpenScreen={openScreen}
                   onPasswordChanged={handlePasswordChanged}
                   onProfileChanged={handleProfileChanged}
@@ -907,20 +919,21 @@ interface AuthScreenProps {
 }
 
 function AuthScreen({ authMode, error, loading, screen, onModeChange, onSubmit }: AuthScreenProps) {
-  const isRoleLogin = screen !== "customer";
+  const canSignUp = screen !== "admin";
+  const roleName = screen === "technician" ? "기사" : screen === "customer" ? "고객" : "관리자";
   return (
     <div className="form-card installation-card">
       <div className="card-heading">
-        <span className="step-label">{isRoleLogin ? `${screen.toUpperCase()} ACCESS` : "REQUEST · 01"}</span>
-        <h2>{isRoleLogin ? `${screenLabel(screen)} 로그인` : "설치 요청하기"}</h2>
+        <span className="step-label">{screen === "customer" ? "REQUEST · 01" : `${screen.toUpperCase()} ACCESS`}</span>
+        <h2>{authMode === "signup" ? `${roleName} 회원가입` : `${roleName} 로그인`}</h2>
         <p>
-          {isRoleLogin
-            ? `${screenLabel(screen)} 역할이 있는 계정으로 로그인해 주세요.`
-            : "로그인하거나 가입하고 설치 요청을 시작해 주세요."}
+          {authMode === "signup"
+            ? `${roleName} 계정을 만들고 서비스를 이용해 주세요.`
+            : `${roleName} 역할이 있는 계정으로 로그인해 주세요.`}
         </p>
       </div>
       <div className="auth-section">
-        {!isRoleLogin && (
+        {canSignUp && (
           <>
             <div className="auth-tabs" role="tablist" aria-label="계정 메뉴">
               <button
@@ -944,21 +957,14 @@ function AuthScreen({ authMode, error, loading, screen, onModeChange, onSubmit }
             </div>
             <p className="auth-prompt">
               {authMode === "signup"
-                ? "간단한 정보를 입력하고 설치 요청을 시작하세요."
-                : "계정에 로그인해 설치 요청을 계속하세요."}
+                ? `${roleName} 정보를 입력해 가입해 주세요.`
+                : `${roleName} 계정에 로그인해 주세요.`}
             </p>
           </>
         )}
         <form className="form-stack" onSubmit={onSubmit}>
-          {authMode === "signup" && !isRoleLogin && (
+          {authMode === "signup" && (
             <>
-              <label>
-                가입 유형 <span className="required">*</span>
-                <select defaultValue="CUSTOMER" name="accountType" required>
-                  <option value="CUSTOMER">고객</option>
-                  <option value="TECHNICIAN">기사</option>
-                </select>
-              </label>
               <label>
                 이름 <span className="required">*</span>
                 <input autoComplete="name" maxLength={100} name="name" required />
@@ -976,17 +982,17 @@ function AuthScreen({ authMode, error, loading, screen, onModeChange, onSubmit }
           <label>
             비밀번호 <span className="required">*</span>
             <input
-              autoComplete={authMode === "signup" && !isRoleLogin ? "new-password" : "current-password"}
+              autoComplete={authMode === "signup" ? "new-password" : "current-password"}
               maxLength={72}
               minLength={8}
               name="password"
               required
               type="password"
             />
-            {authMode === "signup" && !isRoleLogin && <small className="field-hint">8자 이상, UTF-8 기준 72바이트 이하</small>}
-            {authMode === "signup" && !isRoleLogin && (
+            {authMode === "signup" && <small className="field-hint">8자 이상, UTF-8 기준 72바이트 이하</small>}
+            {authMode === "signup" && screen === "technician" && (
               <small className="field-hint">
-                기사로 가입하면 기사 역할이 부여되며, 프로필 등록 후 관리자 승인·활성화 시 작업 화면을 이용할 수 있습니다.
+                기사 가입 후 프로필을 등록하고 관리자 승인·활성화를 받아야 작업 화면을 이용할 수 있습니다.
               </small>
             )}
           </label>
@@ -996,6 +1002,13 @@ function AuthScreen({ authMode, error, loading, screen, onModeChange, onSubmit }
             {!loading && <span aria-hidden="true">→</span>}
           </button>
         </form>
+        {authMode === "signup" && canSignUp && (
+          <p className="auth-role-switch">
+            {screen === "customer"
+              ? <>기사 회원가입은 <a href="/technician">기사 화면</a>에서 진행해 주세요.</>
+              : <>고객 회원가입은 <a href="/customer">고객 화면</a>에서 진행해 주세요.</>}
+          </p>
+        )}
         {authMode === "login" && screen === "admin" && (
           <a className="admin-bootstrap-link" href="/admin/register">최초 관리자 등록</a>
         )}
@@ -1006,7 +1019,6 @@ function AuthScreen({ authMode, error, loading, screen, onModeChange, onSubmit }
 
 interface AccountPanelProps {
   eyebrow: string;
-  onLogOut: () => void;
   onOpenScreen: (screen: Screen) => void;
   onPasswordChanged: () => void;
   onProfileChanged: (profile: MemberProfile) => void;
@@ -1016,7 +1028,6 @@ interface AccountPanelProps {
 
 function AccountPanel({
   eyebrow,
-  onLogOut,
   onOpenScreen,
   onPasswordChanged,
   onProfileChanged,
@@ -1057,13 +1068,6 @@ function AccountPanel({
           </div>
         </div>
       )}
-      <button
-        className="secondary-button customer-app-logout"
-        onClick={onLogOut}
-        type="button"
-      >
-        로그아웃
-      </button>
     </section>
   );
 }

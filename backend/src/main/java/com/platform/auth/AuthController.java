@@ -1,5 +1,6 @@
 package com.platform.auth;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,16 +20,19 @@ public class AuthController {
     }
 
     @PostMapping("/signup")
+    @SecurityRequirements
     public ResponseEntity<AuthResponse> signUp(@Valid @RequestBody CreateAccountRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.signUp(request));
     }
 
     @PostMapping("/bootstrap-admin")
+    @SecurityRequirements
     public ResponseEntity<AuthResponse> bootstrapAdmin(@Valid @RequestBody BootstrapAdminRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(authService.bootstrapAdmin(request));
     }
 
     @PostMapping("/login")
+    @SecurityRequirements
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
     }

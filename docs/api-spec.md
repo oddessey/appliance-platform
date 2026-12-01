@@ -10,6 +10,8 @@
 ### 1.1 기본 정보
 
 - Base path: `/api/v1`
+- Swagger UI: `/swagger-ui.html` (`SWAGGER_ENABLED=false`로 비활성화 가능)
+- OpenAPI JSON: `/v3/api-docs`
 - 통신: HTTPS + REST/JSON
 - 문자 인코딩: UTF-8
 - 날짜·시간: ISO-8601, 시간대 포함(예: `2026-10-20T09:00:00+09:00`)
@@ -179,7 +181,7 @@ OpenAI 키는 서버의 `OPENAI_API_KEY` 환경변수로 설정하고, 모델은
 
 `POST /api/v1/auth/signup`
 
-요청의 `accountType`은 `CUSTOMER`(기본값) 또는 `TECHNICIAN`이다. 공개 가입으로 `ADMIN` 역할을 지정할 수 없다. 기사 가입은 `TECHNICIAN` 역할과 승인 대기·비활성 기사 프로필을 함께 생성하며, 프로필 승인 및 활성화 전에는 배정 작업을 조회·수행할 수 없다.
+요청의 `accountType`은 `CUSTOMER`(기본값) 또는 `TECHNICIAN`이다. 프런트엔드는 고객 화면에서 `CUSTOMER`, 기사 화면에서 `TECHNICIAN`으로 고정해 전송하며 가입 유형 선택을 제공하지 않는다. 공개 가입으로 `ADMIN` 역할을 지정할 수 없다. 기사 가입은 `TECHNICIAN` 역할과 승인 대기·비활성 기사 프로필을 함께 생성하며, 프로필 승인 및 활성화 전에는 배정 작업을 조회·수행할 수 없다.
 
 ```json
 {

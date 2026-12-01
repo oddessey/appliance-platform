@@ -70,15 +70,26 @@ npm.cmd run build
 - 토스페이먼츠 환경변수와 카드 결제 실거래는 외부 계정 자격증명과 테스트 결제 수단이 있어야 별도로 검증해야 합니다.
 - 실제 승인·취소·웹훅 응답은 운영 또는 테스트 상점 자격증명으로 확인한 결과를 배포 기록에 남깁니다.
 
-3. 저장소 루트에서 백엔드를 실행합니다: `mvn -f backend/pom.xml spring-boot:run`.
-4. 프런트엔드에서 `npm install` 및 `npm run dev`를 실행합니다. Vite 개발 서버는 `/api` 요청을 `http://localhost:8080`으로 전달합니다. 최초 관리자 등록 화면은 `/admin/register`입니다.
+3. 저장소 루트에서 백엔드를 실행합니다: `mvn -f backend/pom.xml spring-boot:run`. API 문서는 `http://localhost:8080/swagger-ui.html`, OpenAPI JSON은 `http://localhost:8080/v3/api-docs`에서 확인합니다. Swagger UI를 운영 환경에서 끄려면 `SWAGGER_ENABLED=false`로 설정합니다.
+4. 프런트엔드에서 `npm install` 및 `npm run dev`를 실행합니다. Vite 개발 서버는 기본적으로 `/api` 요청을 `http://localhost:8080`으로 전달합니다. 프런트엔드를 컨테이너에서 실행할 때는 컨테이너에서 접근 가능한 백엔드 주소를 `VITE_API_PROXY_TARGET` 환경변수로 설정합니다(예: `http://host.docker.internal:8080`). 최초 관리자 등록 화면은 `/admin/register`입니다.
+
+### Swagger UI에서 인증하기
+
+보호된 API를 호출하려면 Swagger UI 상단의 `Authorize`에 로그인 JWT를 등록합니다.
+
+1. `/api/v1/auth/login`의 `POST` 항목을 열고 `Try it out`을 누른 뒤 계정의 이메일과 비밀번호를 입력해 `Execute`합니다.
+2. 응답 JSON의 `accessToken` 값을 복사합니다.
+3. 화면 상단 `Authorize`를 누르고 입력란에 복사한 토큰 값만 붙여넣은 다음 `Authorize`와 `Close`를 누릅니다. `Bearer ` 접두어는 입력하지 마세요. Swagger UI가 요청에 자동으로 붙입니다.
+4. 이제 권한이 있는 API를 실행할 수 있습니다. 예를 들어 관리자 API는 `ADMIN` 역할이 있는 계정의 토큰이 필요합니다.
+
+로그인 응답의 `tokenType`은 `Bearer`이며 토큰은 30분 후 만료됩니다. 만료되면 다시 로그인하고 새 `accessToken`으로 인증하세요. 최초 관리자 등록에 사용하는 `ADMIN_BOOTSTRAP_KEY`는 등록 요청을 위한 일회용 키이며, Swagger UI의 `Authorize`에 입력하는 JWT와는 다릅니다.
 
 ## 화면별 접속
 
 프런트엔드 주소를 기준으로 각 화면을 직접 열 수 있습니다. 로그인하지 않았으면 먼저 로그인 화면이 표시되며, 로그인 후에는 계정 역할이 허용하는 화면만 이용할 수 있습니다.
 
-- 고객: `/customer` — 회원가입에서 고객을 선택하거나 `CUSTOMER` 역할 계정으로 로그인합니다. 접수 내역은 `/customer/history` 또는 화면 상단의 접수 내역 메뉴에서 확인합니다.
-- 기사: `/technician` — `TECHNICIAN` 역할로 로그인합니다. 작업 배정 기능은 기사 프로필을 등록하고 관리자가 승인·활성화한 뒤 사용할 수 있습니다.
+- 고객: `/customer` — 고객 화면에서 가입하면 `CUSTOMER` 역할로 등록됩니다. 접수 내역은 `/customer/history` 또는 화면의 접수 내역 메뉴에서 확인하고, 상단 로그아웃 버튼으로 로그아웃할 수 있습니다.
+- 기사: `/technician` — 기사 화면에서 가입하면 `TECHNICIAN` 역할로 등록됩니다. 작업 배정 기능은 기사 프로필 등록 후 관리자가 승인·활성화해야 이용할 수 있으며, 상단 로그아웃 버튼으로 로그아웃할 수 있습니다.
 - 관리자: `/admin` — `ADMIN` 역할로 로그인합니다. 최초 관리자 계정은 `/admin/register`에서 한 번 등록합니다.
 
 로그인 후 상단의 고객 화면·기사 화면·관리자 화면 메뉴로 역할별 화면을 전환할 수 있습니다. 계정에 여러 역할이 있으면 해당 역할의 화면 메뉴가 모두 표시됩니다.
