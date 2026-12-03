@@ -8,12 +8,18 @@ AI가전이전설치 플랫폼 프로젝트
 백엔드의 SQL 접근은 MyBatis Mapper(XML)로 처리하며, 스키마 변경은 Flyway 마이그레이션으로 관리합니다.
 
 1. PostgreSQL과 스키마를 준비합니다: `docker compose up -d db migrate`.
-2. 백엔드 실행 전에 Base64 32바이트 JWT 비밀키를 `JWT_SECRET` 환경변수로 설정합니다. PowerShell에서는 다음 명령으로 생성할 수 있습니다.
+2. 백엔드 실행 전에 로컬 개발용 고정 JWT 키를 `JWT_SECRET` 환경변수로 설정합니다. 아래 값은 로컬 개발에만 사용하고 운영·공유 환경에서는 안전한 별도 키를 설정하세요.
+
+   PowerShell:
 
    ```powershell
-   $bytes = New-Object byte[] 32
-   [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-   $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+   $env:JWT_SECRET = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+   ```
+
+   명령 프롬프트(CMD):
+
+   ```cmd
+   set JWT_SECRET=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
    ```
 
    최초 관리자 계정을 등록할 경우, 같은 PowerShell 세션에서 1회용 부트스트랩 키도 설정합니다.
@@ -95,8 +101,94 @@ npm.cmd run build
 로그인 후 상단의 고객 화면·기사 화면·관리자 화면 메뉴로 역할별 화면을 전환할 수 있습니다. 계정에 여러 역할이 있으면 해당 역할의 화면 메뉴가 모두 표시됩니다.
 
 
-##실행
-- 프론드앤드 서버 기동 : npm run dev 
-                               (frontend 폴더내 package.json 존재하는 곳에서 실행)
-- 백앤드 서버 기동 : mvn -f pom.xml spring-boot:run    
-                           (backtend 폴더내 pom.xml 존재하는 곳에서 실행)
+## 서버 실행 요약
+
+아래 명령은 저장소 루트와 각 서버 폴더의 위치를 구분한 실행 방법입니다.
+별도의 터미널을 사용해 백엔드와 프런트엔드를 각각 실행하세요.
+
+### 사전 준비
+
+- Java 21
+- Maven
+- Node.js 및 npm
+- Docker Desktop 또는 Docker Compose
+
+Windows PowerShell에서 아래 명령으로 버전을 확인할 수 있습니다.
+
+```powershell
+java -version
+mvn -version
+node -v
+npm -v
+docker compose version
+```
+
+### 1. PostgreSQL과 데이터베이스 마이그레이션 실행
+
+저장소 루트에서 실행합니다.
+
+```powershell
+docker compose up -d db migrate
+docker compose ps
+```
+
+데이터베이스는 `localhost:5432`에 제공됩니다.
+
+- 데이터베이스: `mydb`
+- 사용자: `postgres`
+- 비밀번호: `admin1234`
+
+다음 실행과 같이 컨테이너를 함께 중지합니다.
+
+```powershell
+docker compose down
+```
+
+데이터베이스 파일도 함께 삭제하려면 다음 명령을 사용합니다.
+
+```powershell
+docker compose down -v
+```
+
+### 2. 백엔드 서버 실행
+
+저장소 루트에서 `JWT_SECRET`을 설정하고 백엔드를 실행합니다. 위 로컬 개발 절차에서 같은 터미널에 이미 설정했다면 다시 설정하지 않아도 됩니다. 새 터미널을 열었다면 해당 터미널에 다시 설정하세요.
+
+```powershell
+$env:JWT_SECRET = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="
+mvn -f backend/pom.xml spring-boot:run
+```
+
+명령 프롬프트(CMD)에서는 다음과 같이 설정하고 실행합니다.
+
+```cmd
+set JWT_SECRET=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+mvn -f backend/pom.xml spring-boot:run
+```
+
+백엔드 폴더에서 실행하려면 `mvn -f backend/pom.xml spring-boot:run` 대신 `mvn spring-boot:run`을 사용합니다.
+
+백엔드 주소:
+
+- API 기본 주소: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- OpenAPI JSON: `http://localhost:8080/v3/api-docs`
+
+백엔드 프로세스를 종료하려면 실행 중인 터미널에서 `Ctrl+C`를 누릅니다.
+
+### 3. 프런트엔드 서버 실행
+
+새 터미널을 열고 저장소 루트에서 실행합니다.
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+이미 의존성을 설치했다면 `npm install` 대신 `npm run dev`만 실행해도 됩니다.
+
+프런트엔드 주소는 터미널에 표시된 Vite 주소이며 기본값은 `http://localhost:5173`입니다.
+프런트엔드의 `/api` 요청은 기본적으로 백엔드 `http://localhost:8080`으로 전달됩니다.
+
+프런트엔드 프로세스를 종료하려면 실행 중인 터미널에서 `Ctrl+C`를 누릅니다.
